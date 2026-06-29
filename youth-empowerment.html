@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Youth Empowerment · OXIE</title>
+<link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@700;800;900&family=Lato:ital,wght@0,300;0,400;0,700;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --blue:#15D3FC;--green:#64E193;--amber:#E08A2B;--pink:#ff0091;
+  --navy:#22223b;--white:#fff;
+}
+html,body{width:100%;height:100%;overflow:hidden;background:transparent;font-family:'Lato',sans-serif;color:var(--navy)}
+
+#world{position:fixed;inset:0;overflow:hidden;background:transparent}
+#world::before{content:'';position:absolute;inset:0;pointer-events:none;z-index:0}
+#camera{position:absolute;width:100%;height:100%;z-index:1}
+#rings{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+
+/* HUB — Youth Innovation Events logo */
+#hub{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:10;display:flex;align-items:center;justify-content:center;animation:hubBreath 4.5s ease-in-out infinite}
+#hub img{width:100%;height:auto;object-fit:contain}
+.hub-glow{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(100,225,147,0.16) 0%,transparent 68%);animation:hubGlow 3.6s ease-in-out infinite;pointer-events:none;z-index:9}
+@keyframes hubBreath{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.03)}}
+@keyframes hubGlow{0%,100%{opacity:0.6}50%{opacity:1}}
+
+/* NODES — symbols dominate */
+.node{position:absolute;transform:translate(-50%,-50%);z-index:8}
+.node-ring1{position:absolute;inset:0;border-radius:50%;border:1.5px solid var(--nc);opacity:0.16;animation:nring 5s ease-in-out infinite}
+.node-ring2{position:absolute;inset:9px;border-radius:50%;border:1px solid var(--nc);opacity:0.26;animation:nring 5s ease-in-out infinite 0.8s}
+.node-body{position:absolute;inset:16px;border-radius:50%;background:var(--white);border:2.5px solid var(--nc);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 26px rgba(0,0,0,0.07)}
+.node-icon{width:66%;height:66%;display:flex;align-items:center;justify-content:center}
+.node-icon svg{width:100%;height:100%;overflow:visible}
+@keyframes nring{0%,100%{transform:scale(1);opacity:0.18}50%{transform:scale(1.08);opacity:0.36}}
+
+/* PARTICLES */
+.particle{position:absolute;border-radius:50%;pointer-events:none;animation:pdrift linear infinite}
+@keyframes pdrift{0%{opacity:0;transform:translate(0,0) scale(0)}10%{opacity:0.5;transform:translate(calc(var(--dx)*.1),calc(var(--dy)*.1)) scale(1)}90%{opacity:0.12}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(0.3)}}
+
+/* ORBIT */
+#nodes{position:absolute;width:100%;height:100%;animation:orbitSpin 42s linear infinite;transform-origin:50% 50%}
+@keyframes orbitSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+.node{animation:nodeCounter 42s linear infinite}
+@keyframes nodeCounter{from{transform:translate(-50%,-50%) rotate(0deg)}to{transform:translate(-50%,-50%) rotate(-360deg)}}
+</style>
+</head>
+<body>
+<div id="world">
+  <svg id="rings"></svg>
+  <div id="camera">
+    <div class="hub-glow"></div>
+    <div id="hub"><img src="https://oxie.org.uk/wp-content/uploads/2026/05/YI-EVENTS-2.png" alt="Youth Innovation Events"/></div>
+    <div id="nodes"></div>
+    <div id="particles"></div>
+  </div>
+</div>
+
+<script>
+const VW=()=>window.innerWidth, VH=()=>window.innerHeight, IS_MOB=()=>VW()<=600;
+
+function dims(){
+  const vm=Math.min(VW(),VH());
+  return{ hubW:vm*0.26, nodeSize:vm*0.30, dist:vm*0.33 };
+}
+
+// Line icons (viewBox 0 0 100 100, drawn around 50,50)
+function icon(key,color){
+  const s=`fill="none" stroke="${color}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"`;
+  let g='';
+  if(key==='innovation'){
+    g=`<circle cx="50" cy="45" r="20" ${s}/>
+       <path d="M43,43 l7,9 l7,-9" ${s}/>
+       <path d="M40,68 h20" ${s}/><path d="M43,77 h14" ${s}/>`;
+  }else if(key==='government'){
+    g=`<path d="M12,48 L50,24 L88,48 Z" ${s}/>
+       <path d="M26,48 v26 M42,48 v26 M58,48 v26 M74,48 v26" ${s}/>
+       <path d="M9,76 h82" ${s}/>`;
+  }else if(key==='arts'){
+    const dots=[[32,40],[48,32],[65,42],[30,60]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="4.6" fill="${color}"/>`).join('');
+    g=`<ellipse cx="50" cy="51" rx="34" ry="28" ${s}/>
+       <circle cx="66" cy="63" r="6" ${s}/>${dots}`;
+  }else if(key==='education'){
+    g=`<path d="M50,30 L92,46 L50,60 L8,46 Z" ${s}/>
+       <path d="M32,52 v15 c0,9 36,9 36,0 v-15" ${s}/>
+       <path d="M92,46 v22" ${s}/><circle cx="92" cy="71" r="3.6" fill="${color}"/>`;
+  }
+  return `<svg viewBox="0 0 100 100">${g}</svg>`;
+}
+
+// SCREEN COORDS (y down): TOP-LEFT=225, TOP-RIGHT=315, BOTTOM-LEFT=135, BOTTOM-RIGHT=45
+const domains=[
+  {id:'innovation', icon:'innovation', color:'#15D3FC', angle:225},
+  {id:'government', icon:'government', color:'#64E193', angle:315},
+  {id:'arts',       icon:'arts',       color:'#E08A2B', angle:135},
+  {id:'education',  icon:'education',  color:'#ff0091', angle:45},
+];
+
+function initRings(){
+  const svg=document.getElementById('rings');svg.innerHTML='';
+  svg.setAttribute('viewBox',`0 0 ${VW()} ${VH()}`);
+  const cx=VW()/2,cy=VH()/2,vm=Math.min(VW(),VH());
+  [[vm*.135,0.08,'none'],[vm*.22,0.06,'5 12'],[vm*.31,0.045,'3 15'],[vm*.42,0.03,'2 18']].forEach(([r,op,d])=>{
+    const c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    c.setAttribute('cx',cx);c.setAttribute('cy',cy);c.setAttribute('r',r);
+    c.setAttribute('fill','none');c.setAttribute('stroke',`rgba(34,34,59,${op})`);c.setAttribute('stroke-width','1');
+    if(d!=='none')c.setAttribute('stroke-dasharray',d);
+    svg.appendChild(c);
+  });
+  const track=document.createElementNS('http://www.w3.org/2000/svg','circle');
+  const{dist}=dims();
+  track.setAttribute('cx',cx);track.setAttribute('cy',cy);track.setAttribute('r',dist);
+  track.setAttribute('fill','none');track.setAttribute('stroke','rgba(34,34,59,0.07)');
+  track.setAttribute('stroke-width','1.5');track.setAttribute('stroke-dasharray','6 10');
+  svg.appendChild(track);
+}
+
+function initHub(){
+  const{hubW}=dims(),h=document.getElementById('hub');
+  h.style.width=`${hubW}px`;
+  const g=document.querySelector('.hub-glow');
+  g.style.width=`${hubW*1.7}px`;g.style.height=`${hubW*1.7}px`;
+}
+
+function nodePos(v){
+  const{dist}=dims(),rad=v.angle*Math.PI/180;
+  return{ nx:VW()/2+Math.cos(rad)*dist, ny:VH()/2+Math.sin(rad)*dist };
+}
+
+function initNodes(){
+  const c=document.getElementById('nodes');c.innerHTML='';c.style.animation='none';void c.offsetWidth;
+  const{nodeSize}=dims();
+  domains.forEach(v=>{
+    const{nx,ny}=nodePos(v);
+    const n=document.createElement('div');
+    n.className='node';n.id=`n-${v.id}`;
+    n.style.cssText=`left:${nx}px;top:${ny}px;width:${nodeSize}px;height:${nodeSize}px;--nc:${v.color}`;
+    n.innerHTML=`
+      <div class="node-ring1" style="border-color:${v.color}"></div>
+      <div class="node-ring2" style="border-color:${v.color}"></div>
+      <div class="node-body" style="border-color:${v.color}">
+        <div class="node-icon">${icon(v.icon,v.color)}</div>
+      </div>`;
+    c.appendChild(n);
+  });
+  c.style.animation='';
+}
+
+function initParticles(){
+  const c=document.getElementById('particles');c.innerHTML='';
+  domains.forEach(v=>{
+    const{nx,ny}=nodePos(v);
+    for(let i=0;i<(IS_MOB()?4:7);i++){
+      const p=document.createElement('div');p.className='particle';
+      const sz=Math.random()*5+2,dur=Math.random()*8+5,delay=Math.random()*dur;
+      const rad=v.angle*Math.PI/180;
+      const a=(Math.random()-0.5)*1.2+rad+Math.PI,d=Math.random()*90+40;
+      p.style.cssText=`left:${nx}px;top:${ny}px;width:${sz}px;height:${sz}px;background:${v.color};--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d}px;animation-duration:${dur}s;animation-delay:-${delay}s;opacity:0`;
+      c.appendChild(p);
+    }
+  });
+  const cx=VW()/2,cy=VH()/2;
+  const colors=['#15D3FC','#64E193','#E08A2B','#ff0091'];
+  for(let i=0;i<18;i++){
+    const p=document.createElement('div');p.className='particle';
+    const sz=Math.random()*5+2,dur=Math.random()*10+6,delay=Math.random()*dur;
+    const angle=Math.random()*Math.PI*2,dist=Math.random()*170+60;
+    const color=colors[Math.floor(Math.random()*colors.length)];
+    p.style.cssText=`left:${cx}px;top:${cy}px;width:${sz}px;height:${sz}px;background:${color};--dx:${Math.cos(angle)*dist}px;--dy:${Math.sin(angle)*dist}px;animation-duration:${dur}s;animation-delay:-${delay}s;opacity:0`;
+    c.appendChild(p);
+  }
+}
+
+function init(){initRings();initHub();initNodes();initParticles();}
+init();
+let rt;
+window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(init,150);});
+window.addEventListener('load',()=>{clearTimeout(rt);rt=setTimeout(init,60);});
+if(window.ResizeObserver){new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(init,120);}).observe(document.documentElement);}
+</script>
+</body>
+</html>
